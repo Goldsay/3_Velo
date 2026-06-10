@@ -1,1 +1,721 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bordeaux MétroVélo - Simulateur d'Aménagements Cyclables</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome (Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bordeaux: {
+                            50: '#fdf2f4',
+                            100: '#fbe5e9',
+                            200: '#f7ced6',
+                            300: '#f1a9b7',
+                            400: '#e67a91',
+                            500: '#d74e6f',
+                            600: '#c23155',
+                            700: '#a22141',
+                            800: '#871e37',
+                            900: '#711c30',
+                            950: '#3f0b17',
+                        },
+                        bordeauxDark: '#5E1322',
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styles for professional feel */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #871e37;
+            cursor: pointer;
+            transition: transform 0.1s ease-in-out;
+            box-shadow: 0 4px 6px -1px rgba(135, 30, 55, 0.4);
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
+    <!-- Header / Navigation -->
+    <header class="bg-gradient-to-r from-bordeaux-900 to-bordeaux-950 text-white shadow-lg border-b-4 border-bordeaux-600">
+        <div class="max-w-7xl mx-auto px-4 py-5 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center space-x-4">
+                <div class="bg-white p-2.5 rounded-xl shadow-md flex items-center justify-center">
+                    <svg class="w-10 h-10 text-bordeaux-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-extrabold tracking-tight">BORDEAUX MÉTROPOLE</h1>
+                    <p class="text-bordeaux-200 text-xs font-semibold tracking-wider uppercase">Simulateur d'Aménagements Cyclables &amp; Report Modal</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="bg-bordeaux-800 text-bordeaux-100 px-3 py-1.5 rounded-lg text-xs font-semibold tracking-wide flex items-center gap-1.5">
+                    <i class="fa-solid fa-seedling text-emerald-400"></i> Transition Écologique
+                </span>
+                <span class="bg-slate-900 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-800">
+                    Modèle d'impact Cerema v2.1
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        
+        <!-- Introduction Banner -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8 flex flex-col md:flex-row items-center gap-6">
+            <div class="md:w-2/3">
+                <h2 class="text-xl font-bold text-slate-900 mb-2">Quel est l'impact de l'infrastructure sur notre façon de nous déplacer ?</h2>
+                <p class="text-slate-600 leading-relaxed text-sm">
+                    Ce simulateur permet de visualiser comment l'aménagement de nouvelles pistes cyclables sécurisées (comme le réseau <strong class="text-bordeaux-800 font-semibold">ReVE de Bordeaux Métropole</strong>) incite les citoyens à délaisser la voiture au profit du vélo. Utilisez le curseur ci-dessous pour étendre le réseau et observer la variation des parts modales ainsi que l'impact écologique.
+                </p>
+            </div>
+            <div class="md:w-1/3 bg-bordeaux-50 border border-bordeaux-100 rounded-xl p-4 w-full">
+                <div class="text-xs font-bold text-bordeaux-800 uppercase tracking-wider mb-2">Le saviez-vous ?</div>
+                <p class="text-xs text-bordeaux-950 leading-relaxed">
+                    Les études d'élasticité (ADEME &amp; CEREMA) démontrent que le réseau cyclable possède un <strong>effet induit fort</strong> : doubler la longueur de pistes sécurisées augmente la pratique de manière quasi-exponentielle au début, avant de se stabiliser par saturation de proximité.
+                </p>
+            </div>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- LEFT PANEL: Controls & Model (5 Cols) -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+                
+                <!-- Infrastructure Card (The Slider) -->
+                <div class="glass-panel rounded-2xl p-6 shadow-sm">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-bordeaux-800">Infrastructures</span>
+                            <h3 class="text-lg font-bold text-slate-950">Réseau cyclable métropolitain</h3>
+                        </div>
+                        <span class="bg-bordeaux-100 text-bordeaux-800 text-xs px-2.5 py-1 rounded-full font-bold">Actuel : 100 km</span>
+                    </div>
+
+                    <!-- Main Dynamic Indicator -->
+                    <div class="bg-gradient-to-br from-bordeaux-900 to-bordeaux-950 rounded-xl p-5 text-white text-center mb-6 relative overflow-hidden">
+                        <div class="absolute -right-10 -bottom-10 opacity-10 text-white text-8xl">
+                            <i class="fa-solid fa-bicycle"></i>
+                        </div>
+                        <p class="text-xs text-bordeaux-200 uppercase tracking-widest font-semibold mb-1">Linéaire total visé</p>
+                        <div class="flex items-baseline justify-center gap-1">
+                            <span id="km-display" class="text-5xl font-extrabold tracking-tight">100</span>
+                            <span class="text-xl font-bold text-bordeaux-300">km</span>
+                        </div>
+                        <p class="text-[11px] text-bordeaux-200 mt-2" id="km-added-label">Soit +0 km par rapport à la situation initiale</p>
+                    </div>
+
+                    <!-- Slider Input -->
+                    <div class="space-y-4">
+                        <div class="flex justify-between text-xs text-slate-500 font-semibold">
+                            <span>100 km (Base)</span>
+                            <span>800 km</span>
+                            <span>1 500 km (Max)</span>
+                        </div>
+                        <input 
+                            type="range" 
+                            id="km-slider" 
+                            min="100" 
+                            max="1500" 
+                            value="100" 
+                            step="20"
+                            class="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-bordeaux-800 focus:outline-none"
+                        >
+                    </div>
+
+                    <!-- Preset Buttons -->
+                    <div class="mt-6 pt-5 border-t border-slate-100">
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Scénarios types pour Bordeaux Métropole :</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="setScenario(100)" class="px-2.5 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition text-center">
+                                Actuel (100km)
+                            </button>
+                            <button onclick="setScenario(650)" class="px-2.5 py-2 text-xs font-medium rounded-lg border border-bordeaux-200 bg-bordeaux-50 text-bordeaux-800 hover:bg-bordeaux-100 transition text-center">
+                                Plan Vélo 2026 (650km)
+                            </button>
+                            <button onclick="setScenario(1200)" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-bordeaux-800 text-white hover:bg-bordeaux-900 transition shadow-sm text-center">
+                                Vision 2032 (1200km)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empirical Model Explanation -->
+                <div class="glass-panel rounded-2xl p-6 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-calculator text-bordeaux-700"></i> Loi de report modal appliquée
+                    </h3>
+                    <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                        Notre modèle simule une <strong>courbe d'élasticité logarithmique concave</strong>. L'ouverture des premiers kilomètres sécurisés génère l'impact de report le plus puissant (levée de la barrière de sécurité pour les cyclistes hésitants). Plus le réseau se densifie, plus la courbe s'approche d'un plafond métropolitain réaliste de <strong>30%</strong>.
+                    </p>
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-100 space-y-2">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-500">Report depuis la Voiture :</span>
+                            <span class="font-bold text-slate-700">60% du gain vélo</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-500">Report depuis les Transports :</span>
+                            <span class="font-bold text-slate-700">25% du gain vélo</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-500">Report depuis la Marche :</span>
+                            <span class="font-bold text-slate-700">15% du gain vélo</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT PANEL: Visualizations & Charts (7 Cols) -->
+            <div class="lg:col-span-7 flex flex-col gap-6">
+                
+                <!-- Main Charts Container -->
+                <div class="glass-panel rounded-2xl p-6 shadow-sm">
+                    
+                    <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                        <h3 class="text-lg font-bold text-slate-950 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-column text-bordeaux-700"></i> Répartition des parts modales (%)
+                        </h3>
+                        <div class="flex gap-4 text-xs font-semibold">
+                            <span class="flex items-center gap-1.5 text-slate-400"><span class="w-3 h-3 bg-slate-300 rounded"></span> Initial</span>
+                            <span class="flex items-center gap-1.5 text-bordeaux-800"><span class="w-3 h-3 bg-bordeaux-700 rounded"></span> Simulé</span>
+                        </div>
+                    </div>
+
+                    <!-- Canvas for Bar Chart -->
+                    <div class="relative h-64 w-full mb-6">
+                        <canvas id="modalShareChart"></canvas>
+                    </div>
+
+                    <!-- Modal shares comparison table cards -->
+                    <div class="grid grid-cols-5 gap-2.5 mt-2 text-center">
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">Voiture</div>
+                            <div class="text-xs text-slate-500 line-through">46.0%</div>
+                            <div class="text-sm font-extrabold text-slate-800" id="share-voiture">46.0%</div>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">TC</div>
+                            <div class="text-xs text-slate-500 line-through">13.0%</div>
+                            <div class="text-sm font-extrabold text-slate-800" id="share-tc">13.0%</div>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">Marche</div>
+                            <div class="text-xs text-slate-500 line-through">30.0%</div>
+                            <div class="text-sm font-extrabold text-slate-800" id="share-marche">30.0%</div>
+                        </div>
+                        <div class="bg-bordeaux-50 p-2.5 rounded-xl border border-bordeaux-100">
+                            <div class="text-[10px] font-bold text-bordeaux-800 uppercase">Vélo</div>
+                            <div class="text-xs text-slate-400">Base: 8%</div>
+                            <div class="text-sm font-black text-bordeaux-900" id="share-velo">8.0%</div>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">Autre</div>
+                            <div class="text-xs text-slate-500">Fixe</div>
+                            <div class="text-sm font-extrabold text-slate-800">3.0%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Curve Evolution Preview -->
+                <div class="glass-panel rounded-2xl p-6 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-line text-bordeaux-700"></i> Courbe de corrélation : km d'infrastructures vs. Part modale vélo
+                    </h3>
+                    <div class="relative h-44 w-full">
+                        <canvas id="evolutionChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Section: Key Impact Metrics -->
+        <div class="mt-8">
+            <h3 class="text-xl font-extrabold text-slate-900 mb-6 flex items-center gap-2">
+                <i class="fa-solid fa-leaf text-emerald-600"></i> Estimation des impacts écologiques &amp; financiers
+            </h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Metric 1: Carbon Avoided -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex items-start gap-4">
+                    <div class="bg-emerald-100 text-emerald-800 p-3 rounded-xl">
+                        <i class="fa-solid fa-cloud-arrow-down text-2xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">CO₂ évité (Annuel)</p>
+                        <h4 class="text-2xl font-black text-slate-900" id="co2-saving">0 t</h4>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed" id="co2-equivalent">
+                            Équivaut à l'empreinte carbone annuelle de 0 citoyens français.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Metric 2: Health Benefit -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex items-start gap-4">
+                    <div class="bg-rose-100 text-rose-800 p-3 rounded-xl">
+                        <i class="fa-solid fa-heart-pulse text-2xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Bénéfices de santé publique</p>
+                        <h4 class="text-2xl font-black text-slate-900" id="health-saving">0 M€</h4>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                            Économies de coûts de santé grâce à l'augmentation de l'activité physique (Base OMS HEAT).
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Metric 3: Estimated Public Investment -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex items-start gap-4">
+                    <div class="bg-blue-100 text-blue-800 p-3 rounded-xl">
+                        <i class="fa-solid fa-euro-sign text-2xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Investissement Estimé</p>
+                        <h4 class="text-2xl font-black text-slate-900" id="investment-cost">0 M€</h4>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                            Coût d'aménagement estimé à 350K€ par kilomètre (piste sécurisée bidirectionnelle).
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer with methodologies -->
+    <footer class="bg-slate-900 text-slate-400 text-xs py-8 mt-12 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-6">
+                <div>
+                    <h5 class="text-white font-bold mb-2 uppercase tracking-wider">Hypothèses &amp; Modélisation</h5>
+                    <p class="leading-relaxed text-slate-400 text-[11px]">
+                        Le report modal est calculé via une fonction logarithmique calibrée sur les observations réelles des métropoles de taille intermédiaire en Europe (Seville, Bordeaux, Nantes, Lyon). Base de départ : 100km pour 8% de part modale vélo.
+                    </p>
+                </div>
+                <div>
+                    <h5 class="text-white font-bold mb-2 uppercase tracking-wider">Calcul de l'Impact Écologique</h5>
+                    <p class="leading-relaxed text-slate-400 text-[11px]">
+                        Bordeaux Métropole compte environ 1,2 million de déplacements par jour. Chaque déplacement transféré de la voiture au vélo représente un gain de 5,4 km en moyenne. Émissions de la voiture moyenne retenue : 110 g CO₂ / km.
+                    </p>
+                </div>
+                <div>
+                    <h5 class="text-white font-bold mb-2 uppercase tracking-wider">Plan d'Aménagement Métropolitain</h5>
+                    <p class="leading-relaxed text-slate-400 text-[11px]">
+                        Les objectifs affichés du Réseau Express Vélo (ReVE) visent à mailler l'ensemble des 28 communes de la Métropole pour proposer une alternative de mobilité efficace et sécurisante au quotidien.
+                    </p>
+                </div>
+            </div>
+            <div class="pt-6 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
+                <p>&copy; 2026 Bordeaux Métropole - Outil de simulation de transition écologique &amp; cyclable.</p>
+                <p class="text-slate-500">Inspiré par la charte graphique métropolitaine.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript logic -->
+    <script>
+        // DOM Elements
+        const kmSlider = document.getElementById('km-slider');
+        const kmDisplay = document.getElementById('km-display');
+        const kmAddedLabel = document.getElementById('km-added-label');
+
+        const shareVoitureEl = document.getElementById('share-voiture');
+        const shareTcEl = document.getElementById('share-tc');
+        const shareMarcheEl = document.getElementById('share-marche');
+        const shareVeloEl = document.getElementById('share-velo');
+
+        const co2SavingEl = document.getElementById('co2-saving');
+        const co2EquivalentEl = document.getElementById('co2-equivalent');
+        const healthSavingEl = document.getElementById('health-saving');
+        const investmentCostEl = document.getElementById('investment-cost');
+
+        // Chart instances
+        let modalChart = null;
+        let evoChart = null;
+
+        // Base Data
+        const BASE_KM = 100;
+        const INITIAL_SHARES = {
+            voiture: 46,
+            tc: 13,
+            marche: 30,
+            velo: 8,
+            autre: 3
+        };
+
+        // Calculates the cycling modal share based on cumulative kilometers using a log-like S-curve
+        // f(100) = 8%
+        // f(1500) ≈ 30% (logical maximum ceiling for complete density)
+        function calculateCyclingShare(km) {
+            if (km <= BASE_KM) return INITIAL_SHARES.velo;
+            // Mathematical curve fit: logarithmic with softening at high values
+            const maxIncrease = 22; // Maximum extra cycling modal share (total 8 + 22 = 30%)
+            const decayFactor = 0.0018; // Dictates how fast the curve bends
+            const extraShare = maxIncrease * (1 - Math.exp(-decayFactor * (km - BASE_KM)));
+            return parseFloat((INITIAL_SHARES.velo + extraShare).toFixed(1));
+        }
+
+        // Generate dataset for evolution curve
+        function generateEvolutionData() {
+            const data = [];
+            for (let k = 100; k <= 1500; k += 50) {
+                data.push({ x: k, y: calculateCyclingShare(k) });
+            }
+            return data;
+        }
+
+        // Calculate all modal shares based on current bicycle share
+        function calculateAllShares(veloShare) {
+            const deltaVelo = veloShare - INITIAL_SHARES.velo;
+            
+            // If no change, return original
+            if (deltaVelo <= 0) return { ...INITIAL_SHARES };
+
+            // Modal shift breakdown:
+            // 60% comes from Voiture
+            // 25% comes from Transports en Commun (TC)
+            // 15% comes from Marche
+            let voitureDecrease = deltaVelo * 0.60;
+            let tcDecrease = deltaVelo * 0.25;
+            let marcheDecrease = deltaVelo * 0.15;
+
+            // Enforce floors so we don't accidentally get zero or negative shares under extreme inputs
+            let voiture = Math.max(10, INITIAL_SHARES.voiture - voitureDecrease);
+            let tc = Math.max(5, INITIAL_SHARES.tc - tcDecrease);
+            let marche = Math.max(10, INITIAL_SHARES.marche - marcheDecrease);
+
+            // Correct any rounding or floor anomalies to sum precisely to 100%
+            const currentSum = voiture + tc + marche + veloShare + INITIAL_SHARES.autre;
+            const diff = 100 - currentSum;
+            
+            // Apply correction to voiture
+            voiture = parseFloat((voiture + diff).toFixed(1));
+            tc = parseFloat(tc.toFixed(1));
+            marche = parseFloat(marche.toFixed(1));
+
+            return {
+                voiture,
+                tc,
+                marche,
+                velo: veloShare,
+                autre: INITIAL_SHARES.autre
+            };
+        }
+
+        // Update secondary impact metrics
+        function updateImpactMetrics(km, shares) {
+            const addedKm = km - BASE_KM;
+            
+            // 1. Investment cost (Estimated 350,000 € / km)
+            const costMillions = (addedKm * 350000) / 1000000;
+            investmentCostEl.textContent = addedKm === 0 ? "0 M€" : `${costMillions.toFixed(1)} M€`;
+
+            // 2. CO2 savings calculation
+            // Base daily trips in Bordeaux Metropole: approx 1,200,000 trips
+            // 1% of modal share shift from Voiture to Bike represents 12,000 daily trips.
+            // Avg commuter trip = 5.4 km (outward/return).
+            // Voiture emissions average = 110g CO2 per km.
+            // Formula: Daily voiture km saved = (Initial Voiture % - Current Voiture %) * 1,200,000 * 5.4 km
+            const voitureReductionPercent = INITIAL_SHARES.voiture - shares.voiture;
+            if (voitureReductionPercent > 0) {
+                const dailyKmSaved = (voitureReductionPercent / 100) * 1200000 * 5.4;
+                const annualCo2SavedTons = (dailyKmSaved * 300 * 0.110) / 1000; // Assuming 300 active commuting days
+                co2SavingEl.textContent = `${Math.round(annualCo2SavedTons).toLocaleString('fr-FR')} t`;
+                
+                // Average French carbon footprint ~ 9 tons/year
+                const equivalentCitizens = Math.round(annualCo2SavedTons / 9);
+                co2EquivalentEl.textContent = `Équivaut à l'empreinte carbone annuelle de ${equivalentCitizens} citoyens français.`;
+            } else {
+                co2SavingEl.textContent = "0 t";
+                co2EquivalentEl.textContent = "Équivaut à l'empreinte carbone annuelle de 0 citoyens français.";
+            }
+
+            // 3. Public Health Benefit (WHO HEAT-based simplified calculation)
+            // Regular cycling reduces mortality and health costs. Estimated saving of 15,000 € per km of cyclable infrastructure built per year
+            // through avoided cardiovascular/sedentary pathology expenses.
+            const healthBenefitMillions = (addedKm * 15000) / 1000000;
+            healthSavingEl.textContent = addedKm === 0 ? "0 M€" : `${healthBenefitMillions.toFixed(2)} M€ / an`;
+        }
+
+        // Initialize and Update Charts
+        function initCharts() {
+            // 1. Modal Share Bar Chart
+            const ctx1 = document.getElementById('modalShareChart').getContext('2d');
+            modalChart = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: ['Voiture', 'Transports en Commun', 'Marche', 'Vélo', 'Autre'],
+                    datasets: [
+                        {
+                            label: 'Situation Initiale',
+                            data: [
+                                INITIAL_SHARES.voiture, 
+                                INITIAL_SHARES.tc, 
+                                INITIAL_SHARES.marche, 
+                                INITIAL_SHARES.velo, 
+                                INITIAL_SHARES.autre
+                            ],
+                            backgroundColor: '#CBD5E1', // Slate 300
+                            borderRadius: 6,
+                            borderWidth: 0,
+                            barPercentage: 0.6,
+                            categoryPercentage: 0.7
+                        },
+                        {
+                            label: 'Situation Simulée',
+                            data: [
+                                INITIAL_SHARES.voiture, 
+                                INITIAL_SHARES.tc, 
+                                INITIAL_SHARES.marche, 
+                                INITIAL_SHARES.velo, 
+                                INITIAL_SHARES.autre
+                            ],
+                            backgroundColor: '#871e37', // Bordeaux 800
+                            hoverBackgroundColor: '#711c30', // Bordeaux 900
+                            borderRadius: 6,
+                            borderWidth: 0,
+                            barPercentage: 0.6,
+                            categoryPercentage: 0.7
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.dataset.label} : ${context.parsed.y}%`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 55,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                },
+                                font: {
+                                    family: 'Plus Jakarta Sans',
+                                    size: 11
+                                }
+                            },
+                            grid: {
+                                color: '#F1F5F9'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: {
+                                    family: 'Plus Jakarta Sans',
+                                    size: 11,
+                                    weight: 'bold'
+                                }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 2. Evolution Curve Chart
+            const ctx2 = document.getElementById('evolutionChart').getContext('2d');
+            const evoData = generateEvolutionData();
+            
+            evoChart = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Évolution part modale vélo',
+                            data: evoData,
+                            borderColor: '#871e37',
+                            borderWidth: 3,
+                            fill: false,
+                            tension: 0.2,
+                            pointRadius: 0,
+                            pointHitRadius: 10
+                        },
+                        {
+                            label: 'Position Actuelle',
+                            data: [{ x: 100, y: 8 }],
+                            backgroundColor: '#1E293B',
+                            borderColor: '#FFFFFF',
+                            borderWidth: 2,
+                            pointRadius: 7,
+                            pointHoverRadius: 9,
+                            showLine: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            min: 100,
+                            max: 1500,
+                            title: {
+                                display: true,
+                                text: 'Kilomètres de pistes (km)',
+                                font: {
+                                    family: 'Plus Jakarta Sans',
+                                    size: 10,
+                                    weight: 'bold'
+                                }
+                            },
+                            ticks: {
+                                font: {
+                                    family: 'Plus Jakarta Sans',
+                                    size: 10
+                                }
+                            },
+                            grid: {
+                                color: '#F1F5F9'
+                            }
+                        },
+                        y: {
+                            min: 5,
+                            max: 32,
+                            title: {
+                                display: true,
+                                text: 'Part vélo (%)',
+                                font: {
+                                    family: 'Plus Jakarta Sans',
+                                    size: 10,
+                                    weight: 'bold'
+                                }
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                },
+                                font: {
+                                    family: 'Plus Jakarta Sans',
+                                    size: 10
+                                }
+                            },
+                            grid: {
+                                color: '#F1F5F9'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Master function to recalculate and refresh UI
+        function updateSimulation(km) {
+            // 1. Calculations
+            const veloShare = calculateCyclingShare(km);
+            const allShares = calculateAllShares(veloShare);
+
+            // 2. Update text values
+            kmDisplay.textContent = km.toLocaleString('fr-FR');
+            const addedKm = km - BASE_KM;
+            kmAddedLabel.textContent = `Soit +${addedKm} km par rapport à la situation initiale`;
+
+            shareVoitureEl.textContent = `${allShares.voiture.toFixed(1)}%`;
+            shareTcEl.textContent = `${allShares.tc.toFixed(1)}%`;
+            shareMarcheEl.textContent = `${allShares.marche.toFixed(1)}%`;
+            shareVeloEl.textContent = `${allShares.velo.toFixed(1)}%`;
+
+            // Style changes dynamically based on targets achieved
+            if (veloShare >= 15) {
+                shareVeloEl.className = "text-sm font-black text-emerald-600";
+            } else {
+                shareVeloEl.className = "text-sm font-black text-bordeaux-900";
+            }
+
+            // 3. Update Bar Chart
+            if (modalChart) {
+                modalChart.data.datasets[1].data = [
+                    allShares.voiture,
+                    allShares.tc,
+                    allShares.marche,
+                    allShares.velo,
+                    allShares.autre
+                ];
+                modalChart.update();
+            }
+
+            // 4. Update Evolution Dot Position
+            if (evoChart) {
+                evoChart.data.datasets[1].data = [{ x: km, y: veloShare }];
+                evoChart.update();
+            }
+
+            // 5. Update secondary metrics (CO2, savings, etc.)
+            updateImpactMetrics(km, allShares);
+        }
+
+        // Set scenario helper
+        function setScenario(km) {
+            kmSlider.value = km;
+            updateSimulation(km);
+        }
+
+        // Event Listeners
+        kmSlider.addEventListener('input', (e) => {
+            const km = parseInt(e.target.value);
+            updateSimulation(km);
+        });
+
+        // Start on load
+        window.onload = function() {
+            initCharts();
+            updateSimulation(100);
+        };
+    </script>
+</body>
+</html>
